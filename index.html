@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>v/admin gpt</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+    --accent:#a855f7;--accent2:#7c3aed;--accent3:#6d28d9;
+    --bg:#09090b;--bg2:#111114;--bg3:#18181c;--bg4:#1e1e24;
+    --text:#e4e4e7;--text2:#a1a1aa;--text3:#71717a;
+    --border:#27272a;--border2:#3f3f46;
+    --font:'Space Grotesk',-apple-system,sans-serif;
+    --mono:'JetBrains Mono',monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--font);background:var(--bg);color:var(--text)}
+html{scrollbar-width:thin;scrollbar-color:var(--accent3) var(--bg2)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--accent3);border-radius:3px}
+
+.bg-orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0}
+.bg-orb-1{width:500px;height:500px;background:rgba(168,85,247,.07);top:-10%;left:-10%;animation:orbF1 25s ease-in-out infinite}
+.bg-orb-2{width:400px;height:400px;background:rgba(124,58,237,.05);bottom:-5%;right:-5%;animation:orbF2 30s ease-in-out infinite}
+.bg-orb-3{width:300px;height:300px;background:rgba(109,40,217,.04);top:40%;left:60%;animation:orbF3 20s ease-in-out infinite}
+@keyframes orbF1{0%,100%{transform:translate(0,0)}50%{transform:translate(80px,60px)}}
+@keyframes orbF2{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,-80px)}}
+@keyframes orbF3{0%,100%{transform:translate(0,0)}33%{transform:translate(-40px,30px)}66%{transform:translate(30px,-50px)}}
+.bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(168,85,247,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(168,85,247,.025) 1px,transparent 1px);background-size:60px 60px}
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.5}
+
+/* Topbar */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:.7em 1.2em;border-bottom:1px solid var(--border);background:rgba(9,9,11,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.topbar-left{display:flex;align-items:center;gap:.7em}
+.topbar-logo{font-weight:700;font-size:1.05rem;letter-spacing:.02em;background:linear-gradient(135deg,#e9d5ff,#c084fc,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:flex;align-items:center;gap:.4em;text-decoration:none;white-space:nowrap;cursor:pointer}
+.topbar-logo svg{width:18px;height:18px;-webkit-text-fill-color:#a855f7;fill:#a855f7;flex-shrink:0}
+.topbar-divider{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.topbar-page{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--text3);letter-spacing:.04em}
+.topbar-right{display:flex;align-items:center;gap:.4em}
+.topbar-btn{background:transparent;border:1px solid var(--border);color:var(--text3);width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;text-decoration:none}
+.topbar-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(168,85,247,.08)}
+.topbar-btn svg{width:14px;height:14px}
+
+/* Status pill */
+.status-pill{display:flex;align-items:center;gap:.35em;font-family:var(--mono);font-size:.62rem;font-weight:500;color:var(--success);padding:4px 10px;border-radius:6px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.15);letter-spacing:.04em;text-transform:uppercase}
+.status-pip{width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:0 0 6px rgba(34,197,94,.4);animation:pipBlink 2s ease-in-out infinite}
+@keyframes pipBlink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* Iframe wrapper */
+.iframe-wrap{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;padding:48px 0 0 0}
+.iframe-inner{width:100%;height:100%;background:var(--bg2);border-radius:16px 16px 0 0;border:1px solid var(--border);border-bottom:none;overflow:hidden;position:relative;box-shadow:0 -4px 40px rgba(0,0,0,.3)}
+.iframe-inner iframe{width:100%;height:100%;border:none;background:#000;display:block}
+.iframe-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8em;background:var(--bg2);z-index:5;transition:opacity .5s}
+.iframe-loading.hidden{opacity:0;pointer-events:none}
+.iframe-loading svg{width:36px;height:36px;animation:spin 1s linear infinite;color:var(--accent)}
+.iframe-loading span{font-family:var(--mono);font-size:.65rem;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.12em}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Panic overlay */
+.panic-overlay{position:fixed;inset:0;z-index:9999;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.2em}
+.panic-overlay.active{display:flex}
+.panic-overlay h1{font-size:2.2rem;font-weight:700;background:linear-gradient(135deg,#e9d5ff,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.panic-overlay p{font-size:.9rem;color:var(--text3);max-width:400px;text-align:center;line-height:1.7}
+.panic-overlay .panic-close{margin-top:1em;padding:10px 24px;border-radius:10px;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.25);color:#c084fc;font-family:var(--font);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s}
+.panic-overlay .panic-close:hover{background:rgba(168,85,247,.2);border-color:var(--accent)}
+
+@media(max-width:640px){
+    .topbar-page{display:none}
+    .topbar-divider{display:none}
+    .status-pill span{display:none}
+}
+    </style>
+</head>
+<body>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="bg-grid"></div>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Topbar -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <a href="home.html" class="topbar-logo">
+                <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                v/admin gpt
+            </a>
+            <div class="topbar-divider"></div>
+            <span class="topbar-page">chat.morphic.sh</span>
+        </div>
+        <div class="topbar-right">
+            <div class="status-pill">
+                <div class="status-pip"></div>
+                <span>Connected</span>
+            </div>
+            <a href="home.html" class="topbar-btn" title="Home">
+                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354l-6-6z"/></svg>
+            </a>
+            <button class="topbar-btn" id="panicBtn" title="Panic (Esc)">
+                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm6.5-.25A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Iframe -->
+    <div class="iframe-wrap">
+        <div class="iframe-inner">
+            <div class="iframe-loading" id="iframeLoader">
+                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 1 1 .908-.418A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg>
+                <span>Establishing Connection</span>
+            </div>
+            <iframe id="chatFrame" src="https://chat.morphic.sh/" scrolling="no" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- Panic overlay -->
+    <div class="panic-overlay" id="panicOverlay">
+        <h1>v/admin gpt</h1>
+        <p>This tab has been secured. Click below to return to your session when it's safe.</p>
+        <button class="panic-close" id="panicClose">Resume Session</button>
+    </div>
+
+    <script>
+    /* Panic key */
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const overlay = document.getElementById('panicOverlay');
+            if (overlay.classList.contains('active')) {
+                overlay.classList.remove('active');
+            } else {
+                overlay.classList.add('active');
+            }
+        }
+    });
+    document.getElementById('panicBtn').addEventListener('click', () => {
+        document.getElementById('panicOverlay').classList.add('active');
+    });
+    document.getElementById('panicClose').addEventListener('click', () => {
+        document.getElementById('panicOverlay').classList.remove('active');
+    });
+
+    /* Iframe load detection */
+    const chatFrame = document.getElementById('chatFrame');
+    const loader = document.getElementById('iframeLoader');
+    chatFrame.addEventListener('load', () => {
+        loader.classList.add('hidden');
+    });
+    /* Fallback: hide loader after 4s even if load event doesn't fire (cross-origin) */
+    setTimeout(() => { loader.classList.add('hidden'); }, 4000);
+
+    /* Particles */
+    function initParticles() {
+        const cv = document.getElementById('bg-canvas'), cx = cv.getContext('2d');
+        let w, h, pts = [];
+        function resize() { w = cv.width = innerWidth; h = cv.height = innerHeight; }
+        resize();
+        addEventListener('resize', resize);
+        for (let i = 0; i < 40; i++) pts.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .2, vy: (Math.random() - .5) * .2, r: Math.random() * 1.2 + .3, a: Math.random() * .2 + .03 });
+        (function draw() {
+            cx.clearRect(0, 0, w, h);
+            pts.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+                if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+                cx.beginPath();
+                cx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                cx.fillStyle = `rgba(168,85,247,${p.a})`;
+                cx.fill();
+            });
+            for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+                const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d = Math.sqrt(dx * dx + dy * dy);
+                if (d < 100) {
+                    cx.beginPath();
+                    cx.moveTo(pts[i].x, pts[i].y);
+                    cx.lineTo(pts[j].x, pts[j].y);
+                    cx.strokeStyle = `rgba(168,85,247,${0.04 * (1 - d / 100)})`;
+                    cx.lineWidth = .5;
+                    cx.stroke();
+                }
+            }
+            requestAnimationFrame(draw);
+        })();
+    }
+    window.onload = initParticles;
+    </script>
+</body>
+</html>
